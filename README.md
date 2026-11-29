@@ -356,6 +356,8 @@ into the spare app slot and is only used when it arrived complete and verified
 (HTTPS with certificate check); settings, calibration and rain history are kept.
 Without internet at the gauge: install with a USB cable from the install page
 (uploading a `.bin` on the ABOUT page was removed in 1.12.1).
+What changed in each version: **FILES** page → view `VersionHistory.txt` (written by
+the firmware itself, always matching the installed version).
 
 ## Pin map
 

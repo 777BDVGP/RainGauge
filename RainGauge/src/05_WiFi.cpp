@@ -210,9 +210,44 @@ static void saveNets(const WifiCfg* nets, int n){
 	SPIFFS.remove(StrWiFiDefault);   // the old (pre-1.8) file is not used any more
 }
 
+// ── Built-in networks deleted on the SETTINGS page (1.12.2) ──────────────────
+// /WiFiRemoved.txt holds one SSID per line.  seedKnownNets() and
+// scanAndJoinKnown() skip these, so a DELETE stays deleted after a restart or a
+// new firmware (before 1.12.2 the built-in network came back at every start).
+// ADD NETWORK with the same name takes it off this list again.
+static const char* WIFI_REMOVED_FILE = "/WiFiRemoved.txt";
+
+static bool isRemoved(const String& ssid){
+	File f = SPIFFS.open(WIFI_REMOVED_FILE, "r");
+	if (!f) return false;
+	bool hit = false;
+	while (f.available() && !hit){ String l = f.readStringUntil('\n'); l.trim(); hit = (l == ssid); }
+	f.close();
+	return hit;
+}
+
+static void setRemoved(const String& ssid, bool removed){
+	String keep;
+	File f = SPIFFS.open(WIFI_REMOVED_FILE, "r");
+	if (f){
+		while (f.available()){ String l = f.readStringUntil('\n'); l.trim(); if (l.length() && l != ssid) keep += l + "\n"; }
+		f.close();
+	}
+	if (removed) keep += ssid + "\n";
+	if (keep.length() == 0){ SPIFFS.remove(WIFI_REMOVED_FILE); return; }
+	File fw = SPIFFS.open(WIFI_REMOVED_FILE, "w");
+	if (fw){ fw.print(keep); fw.close(); }
+}
+
+static bool isKnownNet(const String& ssid){
+	for (int i = 0; i < KNOWN_NET_COUNT; i++) if (ssid == KNOWN_NETS[i].ssid) return true;
+	return false;
+}
+
 // Add a network (newest first).  The same SSID again replaces its entry;
 // with a full list the oldest entry drops off.
 static void addNet(const WifiCfg& c){
+	if (isKnownNet(c.ssid) && isRemoved(c.ssid)) setRemoved(c.ssid, false);
 	WifiCfg nets[WIFI_MAX_NETS + 1];
 	int n = loadNets(nets + 1, WIFI_MAX_NETS);
 	nets[0] = c;
@@ -227,6 +262,7 @@ static bool deleteNet(const String& ssid){
 	WifiCfg nets[WIFI_MAX_NETS];
 	int n = loadNets(nets, WIFI_MAX_NETS), k = 0;
 	for (int i = 0; i < n; i++) if (nets[i].ssid != ssid) nets[k++] = nets[i];
+	if (isKnownNet(ssid)) setRemoved(ssid, true);   // built in: do not bring it back at the next start
 	if (k == n) return false;
 	saveNets(nets, k);
 	return true;
@@ -244,7 +280,7 @@ static void seedKnownNets(){
 	WifiCfg nets[WIFI_MAX_NETS];
 	int n = loadNets(nets, WIFI_MAX_NETS), before = n;
 	for (int i = 0; i < KNOWN_NET_COUNT; i++){
-		bool have = false;
+		bool have = isRemoved(KNOWN_NETS[i].ssid);   // deleted on the SETTINGS page: leave it out
 		for (int j = 0; j < n; j++) if (nets[j].ssid == KNOWN_NETS[i].ssid) have = true;
 		if (have || n >= WIFI_MAX_NETS) continue;
 		WifiCfg c;
@@ -329,6 +365,8 @@ static bool scanAndJoinKnown(){
 			if (found == KNOWN_NETS[i].ssid && WiFi.RSSI(j) > rssi[i]) rssi[i] = WiFi.RSSI(j);
 	}
 	WiFi.scanDelete();
+	for (int i = 0; i < KNOWN_NET_COUNT; i++)
+		if (isRemoved(KNOWN_NETS[i].ssid)) rssi[i] = INT_MIN;   // deleted on the SETTINGS page
 
 	bool tried[KNOWN_NET_COUNT + 1] = { false };
 	for (;;) {

@@ -87,6 +87,20 @@ inline TimerStruct Timer[TIM_TOTAL] =
 inline const char *YR_MONTH[] = {"Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"};
 inline const char *WEEK_DAY[] = {"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};
 
+// "2026-11-28" -> "28 Nov" (report tables: WATER BALANCE, TEMPERATURE history)
+inline String DayMonStr(const String& ymd){
+	int m = ymd.substring(5, 7).toInt(), d = ymd.substring(8, 10).toInt();
+	if (m < 1 || m > 12 || d < 1) return ymd.substring(5);
+	return String(d) + " " + YR_MONTH[m - 1];
+}
+
+// "2026-11" -> "Nov 2026" (TEMPERATURE per-month table)
+inline String MonYearStr(const String& ym){
+	int m = ym.substring(5, 7).toInt();
+	if (m < 1 || m > 12) return ym;
+	return String(YR_MONTH[m - 1]) + " " + ym.substring(0, 4);
+}
+
 inline String NoNetwork = F("OFFLINE  NO  TIME   ");  // Shown before NTP sync succeeds
 inline String DateTime  = NoNetwork;                   // Current date/time display string (updated every second)
 

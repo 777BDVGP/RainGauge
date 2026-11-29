@@ -224,6 +224,9 @@ Switch Simulation Mode off again before real use.
 - Updates come only from GitHub (uploading a `.bin` file on the ABOUT page was
   removed in 1.12.1). A gauge without internet can be updated with a USB cable
   from the [install page](https://777bdvgp.github.io/RainGauge/).
+- **Version history:** what changed in each version is in `VersionHistory.txt` on the
+  **FILES** page (view it there). The gauge writes it itself, so it always matches the
+  installed firmware.
 - **NETWORK:** WiFi network, signal, the gauge's IP address, gateway, MAC address
   and its mDNS name (`http://raingauge.local/`, a link — works on PCs and
   iPhones on your home network; many Android phones cannot open `.local` names,

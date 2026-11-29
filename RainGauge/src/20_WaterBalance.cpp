@@ -343,7 +343,7 @@ void appendWaterBalanceTable(){
 			from = c + 1;
 		}
 		String temps = f[1].length() ? TempNumStr(f[1]) + " / " + TempNumStr(f[2]) : String("avg");   // stored in °C
-		String row = "<tr><td>" + f[0].substring(5) + "</td><td>" + temps + "</td><td>" + f[3] +
+		String row = "<tr><td>" + DayMonStr(f[0]) + "</td><td>" + temps + "</td><td>" + f[3] +
 		             "</td><td>" + f[5] + "</td><td>" + f[7] + "</td><td>" + f[8] + " / " + f[9] + "</td></tr>";
 		appendHtmlStr(row.c_str());
 	}

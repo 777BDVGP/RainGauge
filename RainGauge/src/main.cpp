@@ -86,6 +86,7 @@ void setup(){
 		DEBUG_PRINTLN(F("*** WiFi connected ***"));
 		SetupTime();
 		SetupAbout();
+		SetupVersionHistory();     // /VersionHistory.txt for FILES (24_VersionHistory.cpp)
 		SetupOTA();
 		SetupWebPage();
 		UpdateTimerTimes();

@@ -263,7 +263,7 @@ void appendTempHistoryTables(){
 				if (c < 0) break;
 				from = c + 1;
 			}
-			String row = "<tr><td>" + f[0].substring(5) + "</td>";
+			String row = "<tr><td>" + DayMonStr(f[0]) + "</td>";
 			cell(row, TempNumStr(f[1 + 2 * t]));   // stored in °C
 			cell(row, TempNumStr(f[2 + 2 * t]));
 			row += "</tr>";
@@ -281,7 +281,7 @@ void appendTempHistoryTables(){
 		const Month& m = months[(mCount - 1 - k) % M];
 		char row[200];
 		snprintf(row, sizeof(row), "<tr><td>%s</td><td>%.1f</td><td>%.1f</td><td>%.1f</td><td>%.1f</td></tr>",
-		         m.key, TempDisp(m.lo), TempDisp(m.sumLo / m.n), TempDisp(m.sumHi / m.n), TempDisp(m.hi));
+		         MonYearStr(m.key).c_str(), TempDisp(m.lo), TempDisp(m.sumLo / m.n), TempDisp(m.sumHi / m.n), TempDisp(m.hi));
 		appendHtmlStr(row);
 	}
 	if (mShown == 0) appendHtmlStr("<tr><td colspan='5'>(no data yet)</td></tr>");

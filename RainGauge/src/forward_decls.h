@@ -179,6 +179,7 @@ IrBeamView IrBeamNow();
 
 // ─── 15_About.cpp ─────────────────────────────────────────────────────────────
 void   SetupAbout();
+void   SetupVersionHistory();   // 24_VersionHistory.cpp
 void   SetupOTA();
 void   handleAbout(AsyncWebServerRequest *request);
 void   handleApiSysInfo(AsyncWebServerRequest *request);
