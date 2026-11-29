@@ -17,6 +17,12 @@
 static const char* VH_FILE = "/VersionHistory.txt";
 
 static const char VERSION_HISTORY[] PROGMEM = R"TXT(
+1.12.3  (29 Nov 2026)
+- Weak WiFi signal (below -75 dBm for 3 minutes): the gauge looks for a
+  stronger access point of the same network and moves to it.
+- A restart that lands on a weak access point now does a full scan for the
+  strongest one (before, a restart always went back to the same one).
+
 1.12.2  (29 Nov 2026)
 - WATER BALANCE and TEMPERATURE tables show the date as "28 Nov" instead of
   "11-28", and the month as "Nov 2026" instead of "2026-11".

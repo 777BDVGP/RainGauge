@@ -1,5 +1,5 @@
 {
-  "version": "1.12.2",
+  "version": "1.12.3",
   "bin": "firmware/raingauge.bin",
-  "notes": "1.12.2: dates as 28 Nov / Nov 2026, deleted WiFi network stays deleted, version history on FILES"
+  "notes": "1.12.3: weak signal -> move to a stronger access point; weak fast rejoin -> full scan"
 }

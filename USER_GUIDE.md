@@ -189,7 +189,7 @@ instead of typing the name; **SCAN AGAIN** refreshes it. At
 start-up the gauge tries the networks in range, strongest first. When several
 access points share one network name (mesh / multi-AP), it joins the one with
 the strongest signal; the General Log shows which access point (MAC), channel
-and signal it chose. If none can
+and signal it chose. If the signal stays weak (below −75 dBm for 3 minutes) it looks for a stronger access point of the same network and moves to it (logged). If none can
 be reached for about 5 minutes, the **RainGauge-Setup** hotspot opens for
 5 minutes so you can add one from a phone, then the gauge restarts and tries
 again.
