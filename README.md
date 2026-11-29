@@ -322,6 +322,10 @@ No PlatformIO needed:
    **Automatic (DHCP)** or a **fixed IP**, press **SAVE & RESTART**.
 3. Put the phone back on your normal WiFi and open `http://raingauge.local/`
    (or the fixed IP). Use a fixed IP when an irrigation controller must read the gauge.
+   With one normal router `raingauge.local` just works. With **several access points /
+   mesh WiFi** (Omada, UniFi, Deco …) it may only work on the gauge's own access point:
+   turn off **mDNS filtering** on the 2.4 GHz WiFi in the controller (Omada: WLAN →
+   Multicast/Broadcast Management → Multicast Filtering → untick mDNS), or use the IP address.
 
 **More networks:** SETTINGS → **WiFi Networks** lists the saved networks (the
 passwords are never shown) with **DELETE**, and **ADD NETWORK** for another one. At

@@ -7,6 +7,16 @@ Everything is done from the gauge's own web pages: open
 `http://raingauge.local/` (or the gauge's fixed IP) in a browser on the same
 WiFi — phone or PC. The pages need no login — anyone on your WiFi can open them.
 
+> **`raingauge.local` does not open?** With one normal home router it just
+> works. With **several access points / mesh WiFi** (e.g. TP-Link Omada,
+> UniFi, Deco) the name often only works when your phone or PC is on the
+> **same access point** as the gauge: these systems can filter mDNS (the
+> messages behind `.local` names). In the WiFi controller, on the 2.4 GHz
+> network the gauge uses, turn off **mDNS** filtering (Omada: WLAN →
+> Multicast/Broadcast Management → Multicast Filtering → untick **mDNS**) or
+> allow mDNS between the access points. Many Android phones cannot open
+> `.local` names at all. The IP address always works.
+
 ---
 
 ## 1. First setup
@@ -250,6 +260,7 @@ shown.
 | What | Limit |
 |---|---|
 | Saved WiFi networks | 8 (2.4 GHz only) |
+| `raingauge.local` name | needs mDNS: blocked by mDNS filtering on some multi-AP / mesh systems, and many Android phones; use the IP address there |
 | Time zone | 26 zones to choose from (SETTINGS); not every country is in the list |
 | Web pages / updates over WiFi | no password on your home network — keep the gauge on a WiFi you trust. From outside: password, plain http (section 15) |
 
