@@ -61,7 +61,8 @@ void LEDToggle(){
 
 	watchdogCount = 0;
 
-	if (WiFi.status() != WL_CONNECTED) {
+	// No WiFi-loss reboot while the "0" button is held: it would cut the 30 s short.
+	if (WiFi.status() != WL_CONNECTED && !WifiResetButtonActive()) {
 		if (!Timer[TIM_WIFI_RECONNECT].Status) {
 			activateTimer(TIM_WIFI_RECONNECT);
 		} else if (TimerExpired(TIM_WIFI_RECONNECT)) {
@@ -73,7 +74,8 @@ void LEDToggle(){
 		deactivateTimer(TIM_WIFI_RECONNECT);
 	}
 
-	if(TimerExpired(TIM_LED_FLASHING_SPEED)){
+	// The "0" button owns the LED while it is held (MaintainWifiResetButton).
+	if(!WifiResetButtonActive() && TimerExpired(TIM_LED_FLASHING_SPEED)){
 		activateTimer(TIM_LED_FLASHING_SPEED);
 		HeartbeatToggle();
 	}

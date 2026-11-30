@@ -19,12 +19,15 @@
 // | On-board LED (heartbeat)   | GPIO 15 | OUTPUT    | LEDOUT in 01_Main.h           |
 // | IR_PICKUP                  | GPIO 17 | INPUT     | R8 10k pull-up to 3.3V,       |
 // |                            |         |           | pickup pulls LOW when lit     |
+// | "0" button (on the S2 Mini)| GPIO 0  | INPUT     | LOW = pressed; hold 10 s WiFi,|
+// |                            |         |           | 30 s factory (05_WiFi.h)      |
 //
 // !! DS18S20 "INTERNAL" — on RAINMETER_V1 its DQ (net N$1) only went to R1
 //    and was not routed to any GPIO.  Fixed by hand: wired to GPIO 1
 //    (1/10/2026).  Update the schematic/board for the next PCB revision.
 //
-// None of the pins used is an ESP32-S2 strapping pin (0, 45, 46).
+// GPIO 0 is a strapping pin: the firmware only reads it while running, and
+// restarts only after the button is released.  45 and 46 are not used.
 // =============================================================================
 
 	#if defined(ARDUINO_ARCH_ESP32)
@@ -40,6 +43,7 @@
 	#define IPIN_IR_PICKUP  17   // IR pickup, 10k external pull-up — LOW = light received
 	#define IPIN_ONEWIRE_EXT 6   // DS18S20 "EXTERNAL" 1-Wire (R3 4k7 pull-up)
 	#define IPIN_ONEWIRE_INT 1   // DS18S20 "INTERNAL" 1-Wire (R1 4k7 pull-up, hand-wired)
+	#define IPIN_WIFI_RESET  0   // on-board "0" button, LOW = pressed (05_WiFi.cpp)
 
 // =============================================================================
 // Output Array Index Aliases  (OIDX_*)  — index into OutPort[]

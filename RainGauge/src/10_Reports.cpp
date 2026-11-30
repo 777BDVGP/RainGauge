@@ -46,10 +46,12 @@ struct RptRing {
 static const char* MONTH_NAME[] = {"January","February","March","April","May","June",
                                    "July","August","September","October","November","December"};
 
-static void tableStart(const char* title, const char* col1){
+static void tableStart(const char* id, const char* title, const char* col1){
 	appendHtmlStr("<div style='padding:10px 8px 0'><b style='font-size:13px;color:#0f172a'>");
 	appendHtmlStr(title);
-	appendHtmlStr("</b></div><table class='compact'><tr class='hd'><th>");
+	appendHtmlStr("</b></div><table id='");   // id: read by 10_Graphs.h
+	appendHtmlStr(id);
+	appendHtmlStr("' class='compact'><tr class='hd'><th>");
 	appendHtmlStr(col1);
 	appendHtmlStr("</th><th style='white-space:nowrap'>Rainfall</th></tr>");
 }
@@ -107,7 +109,7 @@ static void appendRainfallTables(){
 
 	char label[48];
 
-	tableStart("Rainfall per Month", "Month");
+	tableStart("rm", "Rainfall per Month", "Month");
 	for (int k = 0; k < months.shown(); k++){
 		const RptBucket& m = months.newest(k);
 		int mon = atoi(String(m.key).substring(4, 6).c_str());
@@ -115,8 +117,9 @@ static void appendRainfallTables(){
 		tableRow(label, m.mm);
 	}
 	tableEnd(months.shown());
+	appendHtmlStr("<div id='g_rm'></div>");   // graph (10_Graphs.h)
 
-	tableStart("Rainfall per Day (this and last month)", "Date");
+	tableStart("rd", "Rainfall per Day (this and last month)", "Date");
 	for (int k = 0; k < days.shown(); k++){
 		const RptBucket& d = days.newest(k);
 		int mon = atoi(String(d.key).substring(4, 6).c_str());
@@ -125,8 +128,9 @@ static void appendRainfallTables(){
 		tableRow(label, d.mm);
 	}
 	tableEnd(days.shown(), monKey[0] ? "(no rain this or last month)" : "(clock not set)");
+	appendHtmlStr("<div id='g_rd'></div>");
 
-	tableStart("Rainfall per Hour (today and yesterday)", "Date - Hour");
+	tableStart("rh", "Rainfall per Hour (today and yesterday)", "Date - Hour");
 	for (int k = 0; k < hours.shown(); k++){
 		const RptBucket& h = hours.newest(k);
 		int mon = atoi(String(h.key).substring(4, 6).c_str());
@@ -164,6 +168,8 @@ static bool reportStart(AsyncWebServerRequest *request, int mess, int page){
 void handleRainReport(AsyncWebServerRequest *request){
 	if (!reportStart(request, FA_MESS_RAIN, PS_RAIN)) return;
 	appendRainfallTables();
+	appendTemp24Data();          // hidden: today's date for the rain graphs (21_TempHistory.cpp)
+	appendHtmlStr(graphsScriptTag);
 	appendHtmlStr(webHTMLEnd);
 	sendHtmlPage(request);
 }
@@ -171,6 +177,8 @@ void handleRainReport(AsyncWebServerRequest *request){
 void handleTempReport(AsyncWebServerRequest *request){
 	if (!reportStart(request, FA_MESS_TEMP, PS_TEMP)) return;
 	appendTempHistoryTables();   // 21_TempHistory.cpp
+	appendTemp24Data();          // hidden: last 24 hours for the graph
+	appendHtmlStr(graphsScriptTag);
 	appendHtmlStr(webHTMLEnd);
 	sendHtmlPage(request);
 }
@@ -179,6 +187,7 @@ void handleWaterBalReport(AsyncWebServerRequest *request){
 	if (IrrigationOff()) { request->redirect("/rain"); return; }   // tab hidden for "No Irrigation"
 	if (!reportStart(request, FA_MESS_WB, PS_WATERBAL)) return;
 	appendWaterBalanceTable();   // 20_WaterBalance.cpp
+	appendHtmlStr(graphsScriptTag);
 	appendHtmlStr(webHTMLEnd);
 	sendHtmlPage(request);
 }

@@ -4,6 +4,7 @@
 
 #include <Arduino.h>
 #include "all_includes.h"
+#include "03_FilesHelp.h"
 
 // -----------------------------------------------------------------------------
 // InitFileSystem
@@ -44,6 +45,12 @@ void InitFileSystem(){
 	CreateNtfyParams();       // NTFY push notification settings (13_Ntfy.cpp)
 	WaterBalanceLoad();       // Soil-water bucket state (20_WaterBalance.cpp)
 	TempHistoryLoad();        // Today's min/max + temperature records (21_TempHistory.cpp)
+	// WT_* table buffer, PSRAM too (12 KB of DRAM until 1.13.0).
+	{ char* p = (char*)ps_malloc(PAGE_BUF_SIZE);
+	  if (!p) p = (char*)malloc(PAGE_BUF_SIZE);
+	  if (p){ PageBuf = p; PageBufCap = PAGE_BUF_SIZE; }
+	  else FSInitLog += "ERROR: malloc failed for PageBuf\n"; }
+
 	MapHomePage();            // Home page live values (08_Home.cpp)
 
 	// The S2 Mini has 2 MB PSRAM — keep the 28 KB page buffer out of DRAM.
@@ -99,6 +106,7 @@ void FilesPage(AsyncWebServerRequest *request){
 	              "<button class='btn btn-bl' type='submit'>&#8679; Upload</button>"
 	              "</form></div>");
 
+	appendHtmlStr("<script src='/fileshelp.js?v=" WEBV_FILESHELP "'></script>");   // "?" behind each file name (gzipped, cached)
 	appendHtmlStr(R"JS(<script>
 function fmtSz(b){if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(1)+' MB';}
 function loadFiles(){
@@ -116,7 +124,7 @@ function loadFiles(){
     j.files.forEach(function(f){
       var enc=encodeURIComponent(f.name);
       var col=nameColor(f.name);
-      h+='<tr><td style="font-family:monospace;font-size:12px;color:'+col+'">'+f.name+'</td>'
+      h+='<tr><td style="font-family:monospace;font-size:12px;color:'+col+'">'+f.name+fileHelp(f.name)+'</td>'
         +'<td style="font-size:12px;color:#64748b;white-space:nowrap;text-align:right">'+fmtSz(f.size)+'</td>'
         +'<td style="white-space:nowrap;padding-right:0;text-align:right">'
         +'<a href="/download?f_File='+enc+'" style="display:inline-block;padding:3px 8px;background:#0284c7;color:#fff;border-radius:4px;font-size:11px;text-decoration:none;margin-right:3px">&#8595;&nbsp;DL</a>'

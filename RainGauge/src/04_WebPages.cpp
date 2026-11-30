@@ -66,17 +66,23 @@ void SetupWebPage(){
 	server.begin();
 }
 
-// GET /wss.js — the client script, served once and cached by the browser so
-// it isn't re-sent (and re-parsed) with every page.  Streamed straight from
-// the flash-resident buffer; no heap copy, no beginHtmlStream() guard.
-void handleWssJs(AsyncWebServerRequest *request){
-	AsyncWebServerResponse *res = request->beginResponse(
-		200, "application/javascript",
-		reinterpret_cast<const uint8_t*>(webSocketScript),
-		strlen(webSocketScript));
+// Browser scripts - served gzipped from flash (web_gz.h, made by
+// tools/gzip_web.py from the readable scripts in the .h files), cached by the
+// browser for 7 days; the ?v= in each <script> tag is a hash of the script, so
+// a new firmware with a changed script is fetched again.  No heap copy, no
+// beginHtmlStream() guard.
+static void sendGzJs(AsyncWebServerRequest *request, const uint8_t* gz, size_t len){
+	AsyncWebServerResponse *res = request->beginResponse(200, "application/javascript", gz, len);
+	res->addHeader("Content-Encoding", "gzip");
 	res->addHeader("Cache-Control", "public, max-age=604800");   // 7 days; ?v= busts it
 	request->send(res);
 }
+
+void handleWssJs(AsyncWebServerRequest *request)      { sendGzJs(request, WEBGZ_WSS,       WEBGZ_WSS_LEN); }       // page / WebSocket script (04_WebPages.h)
+void handleThemeJs(AsyncWebServerRequest *request)    { sendGzJs(request, WEBGZ_THEME,     WEBGZ_THEME_LEN); }     // themes (04_Theme.h)
+void handleGraphsJs(AsyncWebServerRequest *request)   { sendGzJs(request, WEBGZ_GRAPHS,    WEBGZ_GRAPHS_LEN); }    // REPORTS graphs (10_Graphs.h)
+void handleSetHelpJs(AsyncWebServerRequest *request)  { sendGzJs(request, WEBGZ_SETHELP,   WEBGZ_SETHELP_LEN); }   // SETTINGS help (12_SettingsHelp.h, 12_LatitudeInput.h)
+void handleFilesHelpJs(AsyncWebServerRequest *request){ sendGzJs(request, WEBGZ_FILESHELP, WEBGZ_FILESHELP_LEN); } // FILES help (03_FilesHelp.h)
 
 // -----------------------------------------------------------------------------
 // WebSocket command queue
@@ -228,6 +234,8 @@ void UnpackJsonPayload(uint32_t clientId, uint8_t *payload, size_t length){
 					ESP.restart();
 				}
 				else if (kv.key() == "CAL"){ CalCommand(clientId, kv.value().as<String>()); }
+				else if (kv.key() == "HA") { SetHomeAssistant(clientId, kv.value().as<String>() == "on"); }
+				else if (kv.key() == "LOG") { SetLogGeneral(clientId, kv.value().as<String>() == "on"); }
 				else if (kv.key() == "SIM"){ SimCommand(clientId, kv.value().as<String>()); }
 			}
 			break;
@@ -283,10 +291,14 @@ void append_FileAction(int ReqMess)
 	appendHtmlStr("<h4 id=\"H02\">"); appendHtmlStr(DateTime.c_str());         appendHtmlStr("</h4>");
 	appendHtmlStr("<h4 id=\"H03\" style="); appendHtmlStr(LColor); appendHtmlStr(">"); appendHtmlStr(Message); appendHtmlStr("</h4>");
 
-	if (SimActive)
-		appendHtmlStr("<div style='background:#dc2626;color:#fff;text-align:center;font-weight:800;letter-spacing:1px;"
-		              "padding:4px;border-radius:4px;margin:4px 0'>SIMULATION MODE &mdash; "
-		              "<a href='/simulate' style='color:#fff'>tips &amp; temperatures are simulated</a></div>");
+	// Mode bar on every page; in simulation it links to the switch on SETTINGS.
+	appendHtmlStr(SimActive
+		? "<div class='mode' style='background:#dc2626'><span>SIMULATION MODE</span>"
+		  "<a href='/settings#sim' style='background:#fff;color:#b91c1c;font-size:11px;padding:3px 10px;"
+		  "border-radius:4px;text-decoration:none'>SWITCH OFF &rarr;</a></div>"
+		: Params->EnableHA
+		? "<div class='mode' style='background:#15803d'><span>NORMAL &nbsp;|&nbsp; HA enabled</span></div>"
+		: "<div class='mode' style='background:#15803d'><span>NORMAL</span></div>");
 
 	SetMess = 0;
 }

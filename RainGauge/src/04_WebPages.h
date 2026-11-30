@@ -47,7 +47,7 @@ inline uint32_t Lastnum       = 0;
 inline bool     LastnumUpdated = true;
 
 // Header - Required on all pages (holds title, time, action & style)
-inline char webHeadPage[] PROGMEM = R"=====(
+inline const char webHeadPage[] PROGMEM = R"=====(
 <html>
 <head>
 	<meta charset="utf-8">
@@ -109,7 +109,15 @@ inline char webHeadPage[] PROGMEM = R"=====(
 		.btn-gr{background:#15803d;color:#fff}.btn-gr:hover{background:#16a34a}
 		.btns{text-align:center;padding:8px 0}
 		label{color:#0f172a}
+		.mode{display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;font-weight:800;letter-spacing:1px;padding:4px 8px;border-radius:4px;margin:4px 0}
+		.sw{display:inline-flex;align-items:center;gap:5px;color:#fff;font-size:11px;cursor:pointer}
+		.sw input{position:absolute;opacity:0;width:1px;height:1px}
+		.sw i{width:36px;height:20px;border-radius:10px;background:rgba(0,0,0,.35);position:relative}
+		.sw i:after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:8px;background:#fff;transition:left .15s}
+		.sw input:checked+i{background:#facc15}.sw input:checked+i:after{left:18px}
+		.sw input:focus-visible+i{outline:2px solid #fff}
 	</style>
+	<script src='/theme.js?v=)=====" WEBV_THEME R"=====('></script>
 </head>
 
 <body onload="javascript:init()">
@@ -119,7 +127,7 @@ inline char webHeadPage[] PROGMEM = R"=====(
 // WebSocket / page client script — served once at /wss.js (handleWssJs) and
 // pulled into every page via webScriptTag so the browser caches it.
 // NOTE: pure JavaScript, no <script> wrapper.
-inline char webSocketScript[] PROGMEM = R"=====(
+inline const char webSocketScript[] PROGMEM = R"=====(
 	function init() {
 		StartWebSocket();
 	}
@@ -200,6 +208,7 @@ inline char webSocketScript[] PROGMEM = R"=====(
 			jsonObject[input.id] = (input.type === "checkbox") ? (input.checked ? "true" : "false") : input.value;
 		}
 		for (const select of document.querySelectorAll("select")) {
+			if (select.closest(".noupd")) continue;   // theme picker, "Add a network"
 			jsonObject[select.id] = select.value;
 		}
 		Socket.send(JSON.stringify(jsonObject));
@@ -215,6 +224,29 @@ inline char webSocketScript[] PROGMEM = R"=====(
 		// Simulation page buttons — wait for the socket if it isn't open yet.
 		if (!Socket || Socket.readyState !== 1) { setTimeout(function () { SimCmd(c); }, 300); return; }
 		Socket.send(JSON.stringify({ SIM: c }));
+	}
+
+	// SETTINGS switch: simulation on / off (key 150 = Simulation page, row 1).
+	// The gauge then tells this page to reload.
+	function SimSwitch(box) {
+		var on = box.checked;
+		if (on && !confirm('Switch SIMULATION on?\nReal rain and temperatures are NOT recorded while it is on.')) { box.checked = false; return; }
+		if (!Socket || Socket.readyState !== 1) { box.checked = !on; alert('Not connected to the gauge yet - try again'); return; }
+		Socket.send(JSON.stringify({ "150": String(on) }));
+	}
+
+	// SETTINGS switch: Home Assistant on / off.  The gauge then tells this page to reload.
+	function HaSwitch(box) {
+		var on = box.checked;
+		if (!Socket || Socket.readyState !== 1) { box.checked = !on; alert('Not connected to the gauge yet - try again'); return; }
+		Socket.send(JSON.stringify({ HA: on ? "on" : "off" }));
+	}
+
+	// SETTINGS switch: General Log on / off.  The gauge then tells this page to reload.
+	function LogSwitch(box) {
+		var on = box.checked;
+		if (!Socket || Socket.readyState !== 1) { box.checked = !on; alert('Not connected to the gauge yet - try again'); return; }
+		Socket.send(JSON.stringify({ LOG: on ? "on" : "off" }));
 	}
 
 	function ButtonReboot() {
@@ -316,14 +348,14 @@ inline char webSocketScript[] PROGMEM = R"=====(
 // Tag emitted by every page instead of inlining webSocketScript.  The ?v=
 // number is the cache-buster — bump it whenever webSocketScript changes so
 // browsers re-fetch /wss.js.
-#define webScriptTag "<script src='/wss.js?v=11'></script>\n"
+#define webScriptTag "<script src='/wss.js?v=" WEBV_WSS "'></script>\n"   // ?v= = hash of the script (tools/gzip_web.py)
 
-inline char webHTMLEnd[] PROGMEM = R"=====(
+inline const char webHTMLEnd[] PROGMEM = R"=====(
 </body>
 </html>
 )=====";
 
-inline char webUpateButton[] PROGMEM = R"=====(
+inline const char webUpateButton[] PROGMEM = R"=====(
 	<div><br></div>
 	<div>
 		<b><a><input type="button" id="Update" onclick="UpdatePage()" value="UPDATE" style="font-size:14px"></a></b>

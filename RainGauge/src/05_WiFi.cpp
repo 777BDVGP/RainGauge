@@ -20,6 +20,7 @@
 #include <DNSServer.h>
 #include <climits>
 #include "all_includes.h"
+#include "05_WiFiLogic.h"
 
 // Optional private networks (wifi_secrets.h is NOT in Git).
 #if __has_include("wifi_secrets.h")
@@ -53,6 +54,7 @@ struct KnownNet {
 struct WifiCfg {
 	String    ssid, pass;
 	bool      dhcp = true;
+	bool      pref = false;   // chosen after a button reset: tried first (at most one)
 	IPAddress ip, gw, sn, dns;
 };
 
@@ -144,7 +146,7 @@ static bool joinWith(const WifiCfg& c){
 }
 
 // ── /WiFiConfig.json — a LIST of networks ────────────────────────────────────
-// { "nets": [ { ssid, pass, dhcp, ip, gw, sn, dns }, ... ] }   newest first.
+// { "nets": [ { ssid, pass, dhcp, pref, ip, gw, sn, dns }, ... ] }   newest first.
 // The 1.8.x file held one network as a plain object — still read, and
 // written back as a list the next time anything is saved.
 
@@ -152,6 +154,7 @@ static void netFromJson(JsonVariantConst o, WifiCfg& c){
 	c.ssid = o["ssid"] | "";
 	c.pass = o["pass"] | "";
 	c.dhcp = o["dhcp"] | true;
+	c.pref = o["pref"] | false;
 	if (!c.dhcp){
 		if (!c.ip.fromString(o["ip"] | "")){ c.dhcp = true; return; }   // no usable fixed IP: DHCP
 		// gw / sn / dns may be missing = 0.0.0.0 = learned from the router at the
@@ -197,6 +200,7 @@ static void saveNets(const WifiCfg* nets, int n){
 		o["ssid"] = nets[i].ssid;
 		o["pass"] = nets[i].pass;
 		o["dhcp"] = nets[i].dhcp;
+		if (nets[i].pref) o["pref"] = true;
 		if (!nets[i].dhcp){
 			o["ip"] = nets[i].ip.toString();
 			if ((uint32_t)nets[i].gw)  o["gw"]  = nets[i].gw.toString();    // not yet learned = left out
@@ -246,15 +250,19 @@ static bool isKnownNet(const String& ssid){
 }
 
 // Add a network (newest first).  The same SSID again replaces its entry;
-// with a full list the oldest entry drops off.
+// with a full list the oldest entry drops off.  A preferred network takes the
+// preference away from the others; replacing an entry keeps its preference.
 static void addNet(const WifiCfg& c){
 	if (isKnownNet(c.ssid) && isRemoved(c.ssid)) setRemoved(c.ssid, false);
 	WifiCfg nets[WIFI_MAX_NETS + 1];
 	int n = loadNets(nets + 1, WIFI_MAX_NETS);
 	nets[0] = c;
 	int k = 1;
-	for (int i = 1; i <= n; i++)
-		if (nets[i].ssid != c.ssid && k < WIFI_MAX_NETS) nets[k++] = nets[i];
+	for (int i = 1; i <= n; i++){
+		if (nets[i].ssid == c.ssid){ if (nets[i].pref) nets[0].pref = true; continue; }
+		if (c.pref) nets[i].pref = false;
+		if (k < WIFI_MAX_NETS) nets[k++] = nets[i];
+	}
 	saveNets(nets, k);
 }
 
@@ -294,8 +302,9 @@ static void seedKnownNets(){
 }
 
 // ── Step 1: saved networks ───────────────────────────────────────────────────
-// Scan, then try the saved networks that are in range, strongest first, and
-// after them the ones not seen (hidden SSIDs, weak signal).  With a single
+// Scan, then try the preferred network (set by a button reset), then the saved
+// networks that are in range, strongest first, and after them the ones not seen
+// (hidden SSIDs, weak signal).  With a single
 // saved network it gets WIFI_SAVED_TRIES attempts, otherwise one each.
 
 static bool joinSaved(){
@@ -312,11 +321,11 @@ static bool joinSaved(){
 	WiFi.scanDelete();
 
 	bool tried[WIFI_MAX_NETS] = { false };
+	bool pref[WIFI_MAX_NETS]  = { false };
+	for (int i = 0; i < n; i++) pref[i] = nets[i].pref;
 	int tries = (n == 1) ? WIFI_SAVED_TRIES : 1;
 	for (int k = 0; k < n; k++){
-		int best = -1;                       // in range first (strongest), then the rest in list order
-		for (int i = 0; i < n; i++)
-			if (!tried[i] && (best < 0 || rssi[i] > rssi[best])) best = i;
+		int best = nextNetToTry(rssi, pref, tried, n);
 		tried[best] = true;
 		WifiCfg& c = nets[best];
 		for (int t = 0; t < tries; t++){
@@ -409,6 +418,7 @@ static WifiCfg       pendingCfg;
 static volatile bool pendingSave   = false;
 static volatile bool pendingCancel = false;
 static String        portalNetOptions;   // <option>s from the scan at start
+static bool          portalPrefer = false;   // opened by the button: the network given is tried first
 
 static const char PORTAL_PAGE_1[] PROGMEM = R"HTML(<!DOCTYPE html><html><head>
 <meta name='viewport' content='width=device-width,initial-scale=1'><title>Rain Gauge WiFi Setup</title>
@@ -548,6 +558,7 @@ static void runSetupPortal(uint32_t timeoutMs, const String& why){
 		dns.processNextRequest();
 		if (pendingSave){
 			delay(1500);                  // let the "Saved" page reach the phone
+			pendingCfg.pref = portalPrefer;
 			addNet(pendingCfg);
 			SaveGenReport("WiFi: setup added network " + pendingCfg.ssid +
 			              (pendingCfg.dhcp ? String(" (DHCP)") : " on " + pendingCfg.ip.toString()));
@@ -600,6 +611,46 @@ static bool fastRejoin(){
 	return true;
 }
 
+// ── "0" button: 10 s = setup hotspot, 30 s = factory reset ──────────
+// The request is carried over the restart in RTC memory (survives a software
+// restart), so the hotspot starts cleanly from SetupWiFi().
+RTC_NOINIT_ATTR static uint32_t rtcPortalFlag;
+#define RTC_FLAG_PORTAL  0x57494649UL   // "WIFI"
+
+static ResetButton resetButton;
+
+bool WifiResetButtonActive(){ return resetButton.state() != ResetButton::IDLE; }
+
+// Called every 10 ms from loop().  LED: solid while counting, slow blink =
+// let go now for the WiFi hotspot, fast flicker = let go now to factory reset,
+// off = held too long (60 s), cancelled.
+void MaintainWifiResetButton(){
+	static uint32_t blink = 0;
+	ResetButton::Action act = resetButton.update(digitalRead(IPIN_WIFI_RESET) == LOW, millis());
+	if (act == ResetButton::PORTAL){
+		SaveGenReport F("REBOOT - 0 button held 10 s: opening the WiFi setup hotspot");
+		rtcPortalFlag = RTC_FLAG_PORTAL;
+		delay(500);
+		ESP.restart();
+	}
+	if (act == ResetButton::FACTORY){
+		// Removing the marker makes InitFileSystem() format SPIFFS at the next
+		// start: settings, calibration, NTFY, WiFi networks, logs and history.
+		rtcPortalFlag = 0;
+		if (SPIFFS.remove(StrFormatComplete)){
+			DEBUG_PRINTLN("FACTORY RESET - restarting");
+			delay(500);
+			ESP.restart();
+		}
+		SaveGenReport F("FACTORY RESET failed - could not remove FormatComplete.txt");
+	}
+	ResetButton::State st = resetButton.state();
+	if (st == ResetButton::HOLDING)   Heartbeat(true);
+	if (st == ResetButton::CANCELLED) Heartbeat(false);
+	uint32_t period = (st == ResetButton::ARMED_WIFI) ? 250 : (st == ResetButton::ARMED_FACTORY) ? 80 : 0;
+	if (period && millis() - blink >= period){ blink = millis(); HeartbeatToggle(); }
+}
+
 // ── Public API ────────────────────────────────────────────────────────────────
 
 String WiFiHostName(){
@@ -612,6 +663,15 @@ bool SetupWiFi() {
 	WiFi.mode(WIFI_STA);
 	WiFi.setSleep(false);
 	seedKnownNets();                 // all built-in networks into the file (survive a public update)
+
+	// Asked for with the "0" button: hotspot for a while, then a normal start
+	// (the saved networks are kept).  The flag is cleared first: one time only.
+	bool byButton = (rtcPortalFlag == RTC_FLAG_PORTAL);
+	rtcPortalFlag = 0;
+	if (byButton){
+		portalPrefer = true;
+		runSetupPortal(WIFI_PORTAL_MS, "0 button held");   // always ends in a restart
+	}
 
 	// Brand-new gauge (public firmware, nothing saved): nothing to try — set up.
 	if (!SPIFFS.exists(StrWiFiConfig) && KNOWN_NET_COUNT == 0)

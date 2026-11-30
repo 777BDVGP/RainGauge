@@ -17,6 +17,24 @@
 static const char* VH_FILE = "/VersionHistory.txt";
 
 static const char VERSION_HISTORY[] PROGMEM = R"TXT(
+1.13.0  (30 Nov 2026)  - new features from a contributor
+- REPORTS: graphs under the tables - rain per day and per month, outside
+  temperature for the last 24 hours and per day, water in / out and soil
+  water used.
+- Theme drop-down on every page: Light, Dark, Auto and 8 colour themes.
+  Each phone or PC remembers its own choice.
+- Home Assistant: /api/sensors and /api/weather give temperatures and rain
+  as JSON (home network, or logged in). Off until you switch it on, on
+  SETTINGS.
+- SETTINGS: "?" help beside every setting; Simulation, Home Assistant and
+  Log General Events are on / off switches that work at once.
+- FILES: "?" behind each file says what it is and what deleting it does.
+- Latitude accepts a location pasted from Google Maps.
+- Green NORMAL / red SIMULATION MODE bar on every page.
+- Button 0 on the S2 Mini: let go after 10 s = WiFi setup hotspot,
+  after 30-60 s = factory reset (everything erased), 60 s+ = cancelled.
+- ABOUT: GO BACK button returns to the version installed before this one.
+
 1.12.3  (29 Nov 2026)
 - Weak WiFi signal (below -75 dBm for 3 minutes): the gauge looks for a
   stronger access point of the same network and moves to it.

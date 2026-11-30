@@ -33,11 +33,13 @@ is a web page on your own WiFi; no cloud, no app needed.
 - **HOME** — live bucket position (IR beam OPEN / BROKEN), rain today / this month,
   last tip, outside temperature, irrigation answer.
 - **REPORTS** — three tabs: **RAIN** (rainfall per month / day / hour),
-  **TEMPERATURE** (records and daily min / max), **WATER BALANCE** (history).
+  **TEMPERATURE** (records and daily min / max), **WATER BALANCE** (history),
+  each with **graphs** under its tables.
 - **OTHER** — a second row of tabs with SETTINGS, FILES, NTFY and ABOUT:
   - **SETTINGS** — WiFi networks (list, add, delete), funnel size, calibration, tip debounce, IR self-test interval,
     irrigation method (*Water Balance*, *Simple Rule* or *No Irrigation*), controller
-    name, START FRESH (clear data, keep settings), SIMULATION.
+    name, START FRESH (clear data, keep settings), SIMULATION. Tap **?** beside a
+    setting for help.
   - **FILES** — the files on the gauge (view, download, upload, delete).
   - **NTFY** — free push alerts on your phone (ntfy.sh): IR sensor fault, high / low
     outside temperature; IR sensor test with live beam status.
@@ -50,6 +52,15 @@ is a web page on your own WiFi; no cloud, no app needed.
   are refused for low memory for 30 seconds; after a restart it rejoins the last
   WiFi access point directly, without scanning.
 - **`/api/irrigate`** — JSON answer any irrigation controller can poll.
+- **Themes** — Light, Dark, Auto and 8 colour looks; a drop-down on every page.
+- **Home Assistant** (optional, off until switched on) — `/api/sensors` and
+  `/api/weather` give the readings as JSON; setup in [HOME_ASSISTANT.md](HOME_ASSISTANT.md).
+- **Button "0"** on the S2 Mini — hold 10 s for the WiFi setup hotspot, 30 s for a
+  factory reset ([user guide](USER_GUIDE.md#17-the-0-button-on-the-s2-mini)).
+- **GO BACK** — ABOUT returns to the version that was installed before an update.
+
+Graphs, themes, the help texts, Home Assistant and the button were contributed
+and added in 1.13.0.
 
 ## 1. Printing the parts
 
@@ -356,6 +367,8 @@ into the spare app slot and is only used when it arrived complete and verified
 (HTTPS with certificate check); settings, calibration and rain history are kept.
 Without internet at the gauge: install with a USB cable from the install page
 (uploading a `.bin` on the ABOUT page was removed in 1.12.1).
+Not happy with a new version? ABOUT → **GO BACK TO …** restarts the gauge with the
+version it had before the update (settings and history are kept).
 What changed in each version: **FILES** page → view `VersionHistory.txt` (written by
 the firmware itself, always matching the installed version).
 

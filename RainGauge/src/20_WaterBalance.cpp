@@ -327,7 +327,9 @@ void appendWaterBalanceTable(){
 
 	appendHtmlStr("<div style='padding:10px 8px 0'><b style='font-size:13px;color:#0f172a'>Water Balance (last 14 days)</b>"
 	              "<span style='font-size:11px;color:#64748b'> &mdash; mm; Soil = water used from the root zone</span></div>"
-	              "<table class='compact grid'><tr class='hd'><th>Date</th><th>Min/Max ");
+	              "<table id='wb' class='compact grid' data-raw='");   // id, data-raw: 10_Graphs.h
+	appendHtmlStr(String(WB_RAW(), 1).c_str());
+	appendHtmlStr("'><tr class='hd'><th>Date</th><th>Min/Max ");
 	appendHtmlStr(TempUnitSym());
 	appendHtmlStr("</th><th>ET0</th><th>Rain</th><th>Irr</th><th>Soil</th></tr>");
 	int shown = count < N ? count : N;
@@ -348,5 +350,5 @@ void appendWaterBalanceTable(){
 		appendHtmlStr(row.c_str());
 	}
 	if (shown == 0) appendHtmlStr("<tr><td colspan='6'>(no finished days yet)</td></tr>");
-	appendHtmlStr("</table>");
+	appendHtmlStr("</table><div id='g_wb'></div>");   // graphs under the table
 }

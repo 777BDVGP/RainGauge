@@ -1,5 +1,5 @@
 {
-  "version": "1.12.3",
+  "version": "1.13.0",
   "bin": "firmware/raingauge.bin",
-  "notes": "1.12.3: weak signal -> move to a stronger access point; weak fast rejoin -> full scan"
+  "notes": "1.13.0 - graphs on REPORTS, themes / dark mode, ? help on SETTINGS and FILES, Home Assistant link (off by default), 0 button hotspot / factory reset, GO BACK to the previous version on ABOUT, more free memory"
 }

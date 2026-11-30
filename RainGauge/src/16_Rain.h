@@ -39,6 +39,7 @@
 	inline float    RainMonthLogged   = 0;     // mm in the log for this month
 	inline String   RainLastTip       = "-";   // "YYYY-MM-DD HH:MM" of the last tip
 	inline uint32_t RainLastTipMs     = 0;     // millis() of the last tip (IR self-test waits for a still bucket)
+	inline volatile uint32_t RainLastTipAt = 0; // clock time of the last real tip, 0 = none (/api/weather reads it from async_tcp)
 
 // ─── Calibration state ───────────────────────────────────────────────────────
 	inline bool     CalActive  = false;

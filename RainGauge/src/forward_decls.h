@@ -52,6 +52,10 @@ void   SetupWebPage();
 void   MaintainWebPage();
 void   MaintainWebService();
 void   handleWssJs(AsyncWebServerRequest *request);
+void   handleThemeJs(AsyncWebServerRequest *request);
+void   handleGraphsJs(AsyncWebServerRequest *request);
+void   handleSetHelpJs(AsyncWebServerRequest *request);
+void   handleFilesHelpJs(AsyncWebServerRequest *request);
 void   webSocketEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data, size_t len);
 void   webParamUpdate(const String& Name, const String& ID, const String& ATT, const char* ATTName = "style");
 void   UnpackJsonPayload(uint32_t clientId, uint8_t * payload, size_t length);
@@ -107,10 +111,13 @@ void   handleWifiNetAdd(AsyncWebServerRequest *request);
 void   handleWifiNetDelete(AsyncWebServerRequest *request);
 void   MaintainWifiNets();
 void   handleWifiScan(AsyncWebServerRequest *request);
+void   MaintainWifiResetButton();
+bool   WifiResetButtonActive();
 
 // ─── 22_Update.cpp ────────────────────────────────────────────────────────────
 void   handleFwCheck(AsyncWebServerRequest* r);
 void   handleFwInstall(AsyncWebServerRequest* r);
+void   handleFwRollback(AsyncWebServerRequest* r);
 void   MaintainFwUpdate();
 void   SendFwValues();
 void   appendFwUpdateBlock();
@@ -189,6 +196,7 @@ bool   RainTimeValid();
 float  RainMmPerTip();
 float  RainTodayMm();
 float  RainMonthMm();
+bool   RainTotalsReady();
 void   ApplyRainSettings();
 void   MaintainRain();
 void   CalCommand(uint32_t clientId, const String& cmd);
@@ -198,6 +206,7 @@ void   handleCalibrate(AsyncWebServerRequest *request);
 // ─── 17_Temperature.cpp ───────────────────────────────────────────────────────
 void   SetupTemperature();
 void   MaintainTemperature();
+void   TemperatureModeChanged();
 String TempText(float c);
 
 void   RainForceRecalc();
@@ -226,6 +235,12 @@ float      RainInLastHours(int hours);
 IrriAnswer IrrigationDecision();
 void       handleApiIrrigate(AsyncWebServerRequest *request);
 
+// ─── 23_SensorApi.cpp ─────────────────────────────────────────────────────────
+void       handleApiSensors(AsyncWebServerRequest *request);
+void       handleApiWeather(AsyncWebServerRequest *request);
+void       SetHomeAssistant(uint32_t clientId, bool on);
+void       SetLogGeneral(uint32_t clientId, bool on);
+
 // ─── 20_WaterBalance.cpp ──────────────────────────────────────────────────────
 float      WB_TAW();
 float      WB_RAW();
@@ -242,6 +257,7 @@ void       appendWaterBalanceTable();
 // ─── 21_TempHistory.cpp ───────────────────────────────────────────────────────
 const char* TempHistFile();
 void        TempHistorySave();
+void        appendTemp24Data();
 void        TempHistoryLoad();
 void        TempHistoryTrack(float outside, float inside);
 void        handleResetTempRecords(AsyncWebServerRequest *request);

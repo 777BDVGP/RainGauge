@@ -193,7 +193,8 @@ void MaintainSimulation(){
 		SPIFFS.remove(SIM_WB_STATE_FILE);
 		SPIFFS.remove(SIM_TEMP_HIST_FILE);
 		SPIFFS.remove(SIM_TEMP_STATE_FILE);
-		if (SimActive){ WB = WaterBalanceState(); TH = TempHistoryState(); }
+		SPIFFS.remove(SIM_TEMP_24H_FILE);
+		if (SimActive){ WB = WaterBalanceState(); TH = TempHistoryState(); T24.clear(); }
 		RainForceRecalc();
 		SimStatus = "Simulation log cleared";
 	}

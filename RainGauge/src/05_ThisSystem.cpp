@@ -25,6 +25,8 @@ void SetupSystemIOs()
 		pinMode(InPort[i].PinIO, INPUT_PULLUP);
 	}
 
+	pinMode(IPIN_WIFI_RESET, INPUT_PULLUP);   // "0" button (05_WiFi.cpp)
+
 	// The beam must be up before the first bucket tip can be seen.
 	SetIrLed(true);
 }
@@ -220,6 +222,10 @@ void AddRoutes(){
 	server.on("/waterbalance", AccessOpen(handleWaterBalReport)); // REPORTS > WATER BALANCE (10_Reports.cpp)
 	server.on("/reports",      handleReports);                    // old link -> /rain
 	server.on("/wss.js",       handleWssJs);                      // Cached client script (04_WebPages.cpp)
+	server.on("/theme.js",     handleThemeJs);                    // Dark mode / themes (04_Theme.h)
+	server.on("/graphs.js",    handleGraphsJs);                   // REPORTS graphs (10_Graphs.h)
+	server.on("/sethelp.js",   handleSetHelpJs);                  // SETTINGS "?" help + latitude paste
+	server.on("/fileshelp.js", handleFilesHelpJs);                // FILES "?" help
 	server.on("/api/irrigate", handleApiIrrigate);                // JSON answer for the irrigation controller (19_Irrigation.cpp)
 	server.on("/login",        handleLogin);                      // LOGIN (outside visitors)  (23_Access.cpp)
 	server.on("/logout",       handleLogout);
@@ -235,6 +241,10 @@ void AddRoutes(){
 	server.on("/ntfy",     AccessGuard(handleNtfy));      // NTFY push        (13_Ntfy.cpp)
 	server.on("/testntfy", AccessGuard(handleTestNtfy));  // Send test NTFY   (13_Ntfy.cpp)
 	server.on("/irtest", HTTP_POST, AccessGuard(handleIrTestNow)); // NTFY page "TEST IR SENSOR NOW" (13_Ntfy.cpp)
+	// Home Assistant (23_SensorApi.cpp): the home network needs no login, so HA
+	// (on the home network) reads them; outside visitors need to be logged in.
+	server.on("/api/sensors", HTTP_GET, AccessGuard(handleApiSensors));
+	server.on("/api/weather", HTTP_GET, AccessGuard(handleApiWeather));
 	server.on("/api/sysinfo", AccessGuard(handleApiSysInfo)); // Heap + tasks, plain text, no 503 guard (15_About.cpp)
 	server.on("/about",    AccessGuard(handleAbout));     // About / OTA      (15_About.cpp)
 	server.on("/resettemprecords", AccessGuard(handleResetTempRecords)); // TEMPERATURE page button (21_TempHistory.cpp)
@@ -244,6 +254,7 @@ void AddRoutes(){
 	server.on("/wifiscan",       HTTP_GET,  AccessGuard(handleWifiScan));      // SETTINGS "Networks in range" (05_WiFi.cpp)
 	server.on("/fwcheck",    HTTP_POST, AccessGuard(handleFwCheck));          // ABOUT "CHECK FOR UPDATE" (22_Update.cpp)
 	server.on("/fwinstall",  HTTP_POST, AccessGuard(handleFwInstall));        // ABOUT "INSTALL FROM GITHUB"
+	server.on("/fwrollback", HTTP_POST, AccessGuard(handleFwRollback));       // ABOUT "GO BACK TO <previous version>"
 
 	// ── File Manager ──────────────────────────────────────────────────────────
 	server.on("/files/view",   AccessGuard(handleFileView));

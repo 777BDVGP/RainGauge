@@ -43,6 +43,10 @@ float RainMmPerTip(){
 	return Params->MlPerTip * 1000.0f / area;    // 1 ml = 1000 mm³
 }
 
+// false until today / this month have been summed from the log (just after boot
+// the logged totals still read 0).
+bool RainTotalsReady(){ return RainTimeValid() && totalsDayKey.length() > 0; }
+
 float RainTodayMm(){ return RainTodayLogged + RainPendingTips * RainMmPerTip(); }
 float RainMonthMm(){ return RainMonthLogged + RainPendingTips * RainMmPerTip(); }
 
@@ -125,6 +129,7 @@ static void onTip(){
 	RainTipsSinceBoot++;
 	RainPendingTips++;
 	RainLastTip = RainTimeValid() ? GetCurrentDateAndTime() : String("(clock not set)");
+	RainLastTipAt = (!SimActive && RainTimeValid()) ? (uint32_t)time(nullptr) : 0;
 }
 
 // -----------------------------------------------------------------------------
@@ -152,12 +157,15 @@ void MaintainRain(){
 		flushWindow();
 		WaterBalanceSave();                  // keep this mode's soil bucket / temperature state...
 		TempHistorySave();
+		// Before the mode flips: /api/sensors (async_tcp, may run between these
+		// lines) must never see the old mode's totals or temperatures as real.
+		RainForceRecalc();
+		TemperatureModeChanged();
 		SimActive     = Sim->Enabled;
 		WaterBalanceLoad();                  // ...and pick up the other mode's
 		TempHistoryLoad();
 		SimQueuedTips = 0;
 		known         = false;
-		RainForceRecalc();
 		SaveGenReport(SimActive ? F("SIMULATION mode ON") : F("SIMULATION mode OFF - real sensors"));
 	}
 

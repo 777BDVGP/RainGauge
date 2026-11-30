@@ -50,6 +50,15 @@ each open a second row of tabs:
 CALIBRATION and SIMULATION are opened from SETTINGS. Where this guide says
 e.g. "SETTINGS" or "NTFY page", find it under OTHER.
 
+**Theme** (drop-down, top right of every page): **Light** (default), **Dark**,
+**Midnight**, **Forest**, **Ember**, **Green**, **Amber**, **Rose**, **Purple**,
+**High Contrast**, or **Auto** (Light or Dark, following your phone or PC). It
+changes at once; each phone or PC remembers its own choice.
+
+The **bar** above the menu shows the mode: green **NORMAL** ("NORMAL | HA enabled"
+when the Home Assistant link is on), or red **SIMULATION MODE** with a
+**SWITCH OFF** shortcut to the switch on SETTINGS.
+
 Visitors from **outside** your home network (e.g. through a port forward on the
 router) see only **HOME** | **REPORTS**, plus **LOGIN** when a password is set —
 see section 15.
@@ -132,6 +141,17 @@ REPORTS has three pages:
 | TEMPERATURE | Temperature per Day | daily min / max |
 | WATER BALANCE | Water balance | day by day: rain, evaporation, soil water, the answer (with *Water Balance*; tab hidden with *No Irrigation*) |
 
+**Graphs** are drawn under the tables by your phone or PC (the gauge only sends
+the figures):
+
+- RAIN: rainfall per month (last 12 months) and per day (this month and last
+  month). Hold the mouse over a bar to see its figure.
+- TEMPERATURE: highest (red) and lowest per day for the last 31 finished days,
+  and the last 24 hours (one reading every half hour).
+- WATER BALANCE (last 14 days): *Water In and Out* shows rain and irrigation as
+  bars and evaporation as a line; *Soil Water Used* rises as the soil dries, and
+  the dashed red line is the level at which the gauge says to water.
+
 The **General Log** (what the gauge did, e.g. restarts, WiFi, alerts) is on
 the FILES page as `GeneralLog.txt`.
 
@@ -162,7 +182,7 @@ result; **TEST IR SENSOR NOW** runs it at once (only with the beam OPEN).
 | Section | Setting | What it does |
 |---|---|---|
 | System | System Name | the name at the top of every page |
-| | Log General Events | keep the General Log |
+| | Log General Events | **OFF / ON** switch at the top: keep the General Log; applied at once |
 | | Time Zone (daylight saving automatic) | 26 zones; Greenwich out of the box; applied at once |
 | | Enable Reboot + Scheduled Reboot @ Time | a daily restart (default 00:05) |
 | | Show Memory & Tasks on ABOUT | technical readout |
@@ -177,6 +197,14 @@ result; **TEST IR SENSOR NOW** runs it at once (only with the beam OPEN).
 | | CALIBRATION / SIMULATION | sections 5 and 10 |
 
 Press **UPDATE** to save.
+
+At the top of SETTINGS are three **OFF / ON** switches that work at once (no
+UPDATE): **Simulation Mode** (asks you to confirm), **Home Assistant** (off until
+you switch it on, see section 16) and **Log General Events**.
+
+**Help:** tap the **?** beside a setting for an explanation; tap again to hide
+it. **Latitude** also accepts a location copied from Google Maps (e.g.
+`-26.0881, 28.2185`): only the first number is kept, as `-26.09`.
 
 ## 9. WiFi networks
 
@@ -234,6 +262,9 @@ Switch Simulation Mode off again before real use.
 - **REMOTE ACCESS:** the address of the device you are viewing the page from
   (your PC / phone, not the gauge) and whether a remote access password is set.
 - **PROJECT:** project, build date, PCB and board.
+- **GO BACK TO …** (shown after an update): restarts the gauge with the version
+  that was installed before. Settings, calibration and history are kept. The
+  old version is kept only until the next update replaces it.
 - To restart the gauge use **REBOOT** on SETTINGS.
 
 ## 12. Files
@@ -241,7 +272,8 @@ Switch Simulation Mode off again before real use.
 FILES lists, views, downloads, uploads and deletes the files on the gauge:
 the rainfall log, temperature and water balance history, the General Log and
 the settings. Download them now and then as a backup. The WiFi file is never
-shown.
+shown. Tap the **?** behind a file name to see what the file is and what
+happens if you delete it.
 
 ## 13. What the gauge does by itself
 
@@ -299,3 +331,33 @@ The password is stored scrambled (salted hash) in `/Access.json`, which, like
 **http**, not https: the password crosses the internet unencrypted, so use one you
 do not use anywhere else. `/api/irrigate` stays open, so an irrigation controller
 on your network keeps working.
+
+## 16. Home Assistant (optional)
+
+If you use [Home Assistant](https://www.home-assistant.io/), it can read the
+gauge over your home WiFi every minute and keep the history itself. Switch
+**SETTINGS → Home Assistant** ON (it is off until you do), then follow
+[HOME_ASSISTANT.md](HOME_ASSISTANT.md). Home Assistant gets the outside and
+inside temperature, rain today, rain this month and the irrigation answer.
+
+Without Home Assistant leave the switch OFF — nothing else changes;
+`/api/irrigate` for an irrigation controller always works.
+
+## 17. The "0" button on the S2 Mini
+
+Hold button **0** on the S2 Mini while the gauge is running (not while it is
+still joining WiFi). The LED shows the level; the action happens when you
+**let go**.
+
+| Held, then released | LED while held | Result |
+|---|---|---|
+| under 10 s | on | nothing |
+| 10 s to under 30 s | slow blink | WiFi setup hotspot for 5 minutes — nothing is erased |
+| 30 s to under 60 s | fast flicker | **factory reset** |
+| 60 s or more | off | cancelled — nothing happens |
+
+**Factory reset erases** the settings, calibration, NTFY, WiFi networks,
+simulation settings, all rain and temperature history and the logs. The
+firmware stays. The gauge needs about half a minute to format its storage,
+then opens the **RainGauge-Setup** hotspot (section 1). Download anything you
+want to keep from the FILES page first.

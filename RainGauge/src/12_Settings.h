@@ -42,6 +42,8 @@ public:
 	String TimeZone            = TZ_DEFAULT_LABEL; // a TZ_OPTIONS label (02_Time.cpp) — SETTINGS dropdown
 	String TempUnit            = "Celsius";    // "Celsius" / "Fahrenheit" — DISPLAY only, everything is stored in °C (17_Temperature.cpp)
 
+	bool   EnableHA            = false;        // Home Assistant: /api/sensors + /api/weather (23_SensorApi.cpp) - off until switched on (1.13.0)
+
 	// ── Scheduled Reboot ──────────────────────────────────────────────────────
 	bool   RebootEnable1       = true;    // Armed/disarmed
 	String RebootTime1         = "00:05"; // Reboot time (HH:MM)
@@ -81,9 +83,9 @@ String ControllerName();
 
 // ─── Settings Page Row Index Constants ───────────────────────────────────────
 	#define SET_SYSNAME           0   // System name text input
-	#define SET_LOG_GENERAL       1   // Log general events checkbox
+	#define SET_LOG_GENERAL       1   // Log general events - not a table row: switch above the table
 
-	#define PAGE_VAR_SETTINGS_BASE  2  // Rows rendered by the generic per-row loop
+	#define PAGE_VAR_SETTINGS_BASE  1  // Rows rendered by the generic per-row loop
 
 	#define SET_REBOOT_EN1        2   // Scheduled Reboot — enable checkbox
 	#define SET_REBOOT_TIME1      3   // Scheduled Reboot — HH:MM
@@ -123,14 +125,18 @@ String ControllerName();
 	#define PAGE_VAR_SETTINGS    26   // Total number of settings page PageVar entries
 
 // =============================================================================
-// Static Page Build Buffer  (WT_* table content only)
+// Page Build Buffer  (WT_* table content only) — in PSRAM since 1.13.0
+// (allocated in InitFileSystem(), 03_Files.cpp; was a 12 KB DRAM array)
 // =============================================================================
-	inline char   PageBuf[12000];
+	#define PAGE_BUF_SIZE 12000
+	inline char   PageBufFallback[1];             // until allocated: everything is cut off, nothing written past it
+	inline char*  PageBuf = PageBufFallback;
+	inline size_t PageBufCap = sizeof(PageBufFallback);
 	inline size_t PageBufPos = 0;
 
 	inline void   resetPageBuf()                   { PageBufPos = 0; }
-	inline void   appendToPageBuf(const char *s)   { while (*s && PageBufPos + 1 < sizeof(PageBuf)) PageBuf[PageBufPos++] = *s++; }
-	inline void   appendToPageBuf(const String &s) { for (size_t i = 0; i < s.length() && PageBufPos + 1 < sizeof(PageBuf); ++i) PageBuf[PageBufPos++] = s[i]; }
+	inline void   appendToPageBuf(const char *s)   { while (*s && PageBufPos + 1 < PageBufCap) PageBuf[PageBufPos++] = *s++; }
+	inline void   appendToPageBuf(const String &s) { for (size_t i = 0; i < s.length() && PageBufPos + 1 < PageBufCap; ++i) PageBuf[PageBufPos++] = s[i]; }
 	inline size_t getPageBufLen()                  { PageBuf[PageBufPos] = '\0'; return PageBufPos; }
 
 // =============================================================================

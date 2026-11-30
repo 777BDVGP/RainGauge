@@ -39,6 +39,16 @@ void SetupAbout() {
         changed = true;
     }
 
+    // Version change: the one we came from is kept as "prevFw" for ABOUT's
+    // GO BACK button (22_Update.cpp).  Builds before 1.13.0 did not store "fw".
+    if (doc["fw"].as<String>() != FW_VERSION) {
+        if (doc.containsKey("fw")) doc["prevFw"] = doc["fw"].as<String>();
+        else if (doc.containsKey("buildStamp")) doc["prevFw"] = "1.12.3 or older";
+        doc["fw"] = FW_VERSION;
+        changed = true;
+    }
+    PrevFwVersion = doc["prevFw"] | "";
+
     if (changed) {
         doc["buildStamp"]   = currentBuild;
         File fw = SPIFFS.open(ABOUT_FILE_PATH, "w");

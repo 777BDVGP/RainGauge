@@ -1,6 +1,6 @@
 {
   "name": "Rain Gauge",
-  "version": "1.12.3",
+  "version": "1.13.0",
   "new_install_prompt_erase": true,
   "builds": [
     {

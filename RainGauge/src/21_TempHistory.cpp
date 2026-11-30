@@ -12,6 +12,27 @@ static bool thDirty = false;
 const char* TempHistFile()          { return SimActive ? SIM_TEMP_HIST_FILE  : TEMP_HIST_FILE; }
 static const char* tempStateFile()  { return SimActive ? SIM_TEMP_STATE_FILE : TEMP_STATE_FILE; }
 
+static const char* temp24File()     { return SimActive ? SIM_TEMP_24H_FILE : TEMP_24H_FILE; }
+
+// Wrong size (cut off, older layout) -> start empty.
+static void temp24Load(){
+	T24.clear();
+	File f = SPIFFS.open(temp24File(), "r");
+	if (!f) return;
+	Temp24h t;
+	if (f.size() == sizeof(t) && f.read((uint8_t*)&t, sizeof(t)) == sizeof(t)) T24 = t;
+	f.close();
+}
+
+static void temp24Save(){
+	File f = SPIFFS.open(temp24File(), "w");
+	if (f){ f.write((const uint8_t*)&T24, sizeof(T24)); f.close(); }
+}
+
+static void temp24Track(float outside){
+	if (T24.add((uint32_t)time(nullptr), outside)) temp24Save();   // at most one write per half hour
+}
+
 static String fmt1(float c){ return isnan(c) ? String("") : String(c, 1); }
 
 // =============================================================================
@@ -49,6 +70,7 @@ void TempHistorySave(){
 
 void TempHistoryLoad(){
 	TH = TempHistoryState();
+	temp24Load();
 	File fr = SPIFFS.open(tempStateFile(), "r");
 	if (!fr) return;
 	DynamicJsonDocument doc(768);
@@ -100,6 +122,7 @@ void TempHistoryTrack(float outside, float inside){
 		TempHistorySave();
 	}
 
+	temp24Track(outside);
 	TH.out.add(outside);
 	TH.in.add(inside);
 
@@ -178,6 +201,9 @@ void TempHistoryGenerate(int days){
 	fw.close();
 	TH.dayKey = GetCurrentDate(0);
 	TempHistorySave();
+	tm* n = localtime(&now);                       // and the 24-hour graph
+	T24.demo((uint32_t)now, n->tm_hour * 60 + n->tm_min, Sim->TempOutMin, Sim->TempOutMax);
+	temp24Save();
 }
 
 // =============================================================================
@@ -185,6 +211,30 @@ void TempHistoryGenerate(int days){
 // =============================================================================
 
 static void cell(String& row, const String& v){ row += "<td>" + (v.length() ? v : String("-")) + "</td>"; }
+
+// Hidden data for the 24-hour graph (10_Graphs.h): today's date, the local time
+// of the first point in minutes, the unit, and 48 values (empty = no reading).
+// Without a clock the element is empty.  Runs in async_tcp — reads only.
+void appendTemp24Data(){
+	if (!RainTimeValid()){ appendHtmlStr("<div id='t24'></div>"); return; }
+	time_t now = time(nullptr);
+	Temp24h t = T24;
+	t.advance((uint32_t)now / T24_STEP_S);          // the window ends now
+	time_t first = (time_t)(((uint32_t)now / T24_STEP_S - (T24_POINTS - 1)) * T24_STEP_S);
+	tm a = *localtime(&first);
+	int startMin = a.tm_hour * 60 + a.tm_min;
+	tm b = *localtime(&now);
+	char buf[96];
+	snprintf(buf, sizeof(buf), "<div id='t24' data-now='%04d%02d%02d' data-m='%d' data-u='%s' data-v='",
+	         b.tm_year + 1900, b.tm_mon + 1, b.tm_mday, startMin, TempIsF() ? "F" : "C");
+	appendHtmlStr(buf);
+	for (int i = 0; i < T24_POINTS; i++){
+		float c = t.at(i);
+		if (i) appendHtmlStr(",");
+		if (!isnan(c)){ snprintf(buf, sizeof(buf), "%.1f", TempDisp(c)); appendHtmlStr(buf); }
+	}
+	appendHtmlStr("'></div>");
+}
 
 void appendTempHistoryTables(){
 	const int N = 31, M = 12;
@@ -252,7 +302,8 @@ void appendTempHistoryTables(){
 	for (int t = 0; t < rows; t++){
 		appendHtmlStr("<div style='padding:6px 8px 0'><b style='font-size:13px;color:#0f172a'>");
 		appendHtmlStr(dayTitle[t].c_str());
-		appendHtmlStr("</b></div><table class='compact grid'><tr class='hd'><th>Date</th><th>Min</th><th>Max</th></tr>");
+		appendHtmlStr(t == 0 ? "</b></div><table id='to' class='compact grid'>" : "</b></div><table class='compact grid'>");
+		appendHtmlStr("<tr class='hd'><th>Date</th><th>Min</th><th>Max</th></tr>");
 		for (int k = 0; k < shown; k++){
 			String s = days[(count - 1 - k) % N];
 			String f[5];
@@ -271,6 +322,7 @@ void appendTempHistoryTables(){
 		}
 		if (shown == 0) appendHtmlStr("<tr><td colspan='3'>(no finished days yet)</td></tr>");
 		appendHtmlStr("</table>");
+		if (t == 0) appendHtmlStr("<div id='g_to'></div><div id='g_t24'></div>");   // outside graphs
 	}
 
 	// ── Monthly (outside)

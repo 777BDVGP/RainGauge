@@ -40,9 +40,20 @@ void SetupTemperature(){
 	             dsExt.getDeviceCount(), dsInt.getDeviceCount());
 }
 
+static uint32_t last = 0;            // millis() of the last reading
+
+// Simulation switched on / off: the current values belong to the other mode, and
+// the sensors' last conversion may be hours old.  Blank them, start a fresh
+// conversion and read it one period from now.
+void TemperatureModeChanged(){
+	TempExternal = TempInternal = NAN;
+	dsExt.requestTemperatures();
+	dsInt.requestTemperatures();
+	last = millis();
+}
+
 // Called every 10 ms from loop(); does real work once per TEMP_PERIOD_MS.
 void MaintainTemperature(){
-	static uint32_t last = 0;
 	if (millis() - last < TEMP_PERIOD_MS) return;
 	last = millis();
 	if (SimActive){                          // 18_Simulation.cpp — sensors ignored

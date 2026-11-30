@@ -4,8 +4,8 @@
 #
 #   python sync_from_private.py
 #
-# Copied: src/ (all except wifi_secrets.h), tools/export_bin.py,
-#         partitions_ota.csv.  platformio.ini is NOT copied: the public one has
+# Copied: src/ (all except wifi_secrets.h), tests/, tools/export_bin.py,
+#         tools/gzip_web.py, partitions_ota.csv.  platformio.ini is NOT copied: the public one has
 #         no personal upload addresses.
 # The check reads the private src/wifi_secrets.h (only on this PC) and refuses
 # when any SSID or password from it occurs in the public copy.
@@ -34,7 +34,10 @@ if not os.path.isdir(PRIVATE):
 print("Copying %s -> %s" % (PRIVATE, PUBLIC))
 copy_tree(os.path.join(PRIVATE, "src"), os.path.join(PUBLIC, "src"))
 os.makedirs(os.path.join(PUBLIC, "tools"), exist_ok=True)
-shutil.copyfile(os.path.join(PRIVATE, "tools", "export_bin.py"), os.path.join(PUBLIC, "tools", "export_bin.py"))
+for tool in ("export_bin.py", "gzip_web.py"):   # gzip_web.py: browser scripts -> src/web_gz.h (1.13.0)
+    shutil.copyfile(os.path.join(PRIVATE, "tools", tool), os.path.join(PUBLIC, "tools", tool))
+if os.path.isdir(os.path.join(PRIVATE, "tests")):   # host tests (node tests/<name>_test.js)
+    copy_tree(os.path.join(PRIVATE, "tests"), os.path.join(PUBLIC, "tests"))
 shutil.copyfile(os.path.join(PRIVATE, "partitions_ota.csv"), os.path.join(PUBLIC, "partitions_ota.csv"))
 
 # ── Secret check ──────────────────────────────────────────────────────────────

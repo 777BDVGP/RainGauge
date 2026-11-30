@@ -4,6 +4,8 @@
 
 #include <Arduino.h>
 #include "all_includes.h"
+#include "12_SettingsHelp.h"
+#include "12_LatitudeInput.h"
 
 // =============================================================================
 // AllParams — Object Factory & Persistence
@@ -31,6 +33,7 @@ void AllParams::WriteData()
 	doc["ShowSysInfo"]      = ShowSysInfo;
 	doc["ShowOtaInfo"]      = ShowOtaInfo;
 	doc["ShowInsideTemp"]   = ShowInsideTemp;
+	doc["EnableHA"]         = EnableHA;
 	doc["RebootEnable1"]    = RebootEnable1;
 	doc["RebootTime1"]      = RebootTime1;
 
@@ -79,6 +82,7 @@ void AllParams::ReadData()
 			if ( !doc["ShowSysInfo"].isNull()      ){ ShowSysInfo      = doc["ShowSysInfo"].as<bool>(); }
 			if ( !doc["ShowOtaInfo"].isNull()      ){ ShowOtaInfo      = doc["ShowOtaInfo"].as<bool>(); }
 			if ( !doc["ShowInsideTemp"].isNull()   ){ ShowInsideTemp   = doc["ShowInsideTemp"].as<bool>(); }
+			if ( !doc["EnableHA"].isNull()         ){ EnableHA         = doc["EnableHA"].as<bool>(); }
 			if ( !doc["RebootEnable1"].isNull()    ){ RebootEnable1    = doc["RebootEnable1"].as<bool>(); }
 			if ( !doc["RebootTime1"].isNull()      ){ RebootTime1      = doc["RebootTime1"].as<String>(); }
 
@@ -243,7 +247,29 @@ void handleSettings(AsyncWebServerRequest *request){
 	append_FileAction(FA_MESS_06);
 	appendMainPageSel(PS_SETTINGS);
 	appendHtmlStr(webScriptTag);
+	// Simulation on / off (the mode bar's SWITCH OFF jumps here).
+	appendHtmlStr("<div id='sim' class='mode' style='background:#475569;justify-content:space-between'>"
+	              "<span><span id='Lsim'>Simulation Mode</span></span><label class='sw noupd'>OFF / ON"
+	              "<input type='checkbox' onchange='SimSwitch(this)'");
+	appendHtmlStr(SimActive ? " checked" : "");
+	appendHtmlStr("><i></i></label></div>");
+	// Home Assistant on / off, applied at once like the simulation switch.
+	appendHtmlStr("<div id='ha' class='mode' style='background:#475569;justify-content:space-between'>"
+	              "<span><span id='Lha'>Home Assistant</span></span><label class='sw noupd'>OFF / ON"
+	              "<input type='checkbox' onchange='HaSwitch(this)'");
+	appendHtmlStr(Params->EnableHA ? " checked" : "");
+	appendHtmlStr("><i></i></label></div>");
+	// General Log on / off, applied at once like the two switches above.
+	appendHtmlStr("<div id='log' class='mode' style='background:#475569;justify-content:space-between'>"
+	              "<span><span id='Llog'>Log General Events</span></span><label class='sw noupd'>OFF / ON"
+	              "<input type='checkbox' onchange='LogSwitch(this)'");
+	appendHtmlStr(Params->LogGeneralEvents ? " checked" : "");
+	appendHtmlStr("><i></i></label></div>");
 	appendHtmlBuf(PageBuf, getPageBufLen());
+	// "?" help beside each row — after the table script, which creates the labels.
+	appendHtmlStr(("<script>var SETHELP_BASE=" + String(ID_SETTINGS) + ";</script>").c_str());
+	// + paste a Google Maps location: both in /sethelp.js (gzipped, cached).
+	appendHtmlStr("<script src='/sethelp.js?v=" WEBV_SETHELP "'></script>");
 	// One row of buttons.  <button>, not <input type=button>: UpdatePage()
 	// sends every <input> on the page, and these must not be among them.
 	appendHtmlStr("<div class='btns'>"
@@ -292,6 +318,7 @@ void MaintainStartFresh(){
 	static const char* const files[] = {
 		RAIN_LOG_FILE,  WB_LOG_FILE,  WB_STATE_FILE,  TEMP_HIST_FILE,  TEMP_STATE_FILE,
 		SIM_RAIN_LOG_FILE, SIM_WB_LOG_FILE, SIM_WB_STATE_FILE, SIM_TEMP_HIST_FILE, SIM_TEMP_STATE_FILE,
+		TEMP_24H_FILE,  SIM_TEMP_24H_FILE,
 	};
 	for (const char* f : files) SPIFFS.remove(f);
 	SPIFFS.remove(StrGeneralLog);
@@ -377,6 +404,29 @@ void SendSettingsPageValues(){
 			SettingsList[i].Var->UpdateLast();
 		}
 	}
+}
+
+// SETTINGS switch (WebSocket {"HA":"on"/"off"}, from loop): save and reload
+// the page, so the green bar matches.
+void SetHomeAssistant(uint32_t clientId, bool on){
+	if (on != Params->EnableHA){
+		Params->EnableHA = on;
+		Params->WriteData();
+		SaveGenReport(on ? F("Home Assistant integration enabled") : F("Home Assistant integration disabled"));
+	}
+	ws.text(clientId, "{\"type\":\"reload\"}");
+}
+
+// SETTINGS switch (WebSocket {"LOG":"on"/"off"}, from loop): save and reload.
+// The "off" line is written before logging stops, so the log shows why it ends.
+void SetLogGeneral(uint32_t clientId, bool on){
+	if (on != Params->LogGeneralEvents){
+		if (!on) SaveGenReport F("General Log switched off");
+		Params->LogGeneralEvents = on;
+		Params->WriteData();
+		if (on) SaveGenReport F("General Log switched on");
+	}
+	ws.text(clientId, "{\"type\":\"reload\"}");
 }
 
 void UpdateSettingsPageValues(uint32_t clientId, JsonObject *root){

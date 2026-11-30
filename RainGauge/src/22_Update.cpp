@@ -6,6 +6,7 @@
 
 #include <Arduino.h>
 #include <Update.h>
+#include <esp_ota_ops.h>
 #include <HTTPClient.h>
 #include <NetworkClientSecure.h>
 #include "mbedtls/platform.h"
@@ -195,11 +196,42 @@ static void doInstall(){
 	SaveGenReport("Firmware update from GitHub FAILED: " + err);
 }
 
+// ─── Go back to the previous firmware (ABOUT) ─────────────────────────────────
+// The flash has two app slots.  An update (GitHub, PC upload) is written into
+// the slot that is not running, so the version before it stays in that slot
+// until the NEXT update overwrites it.  Going back = boot from that slot again;
+// settings and history (SPIFFS) are not touched.  The bootloader checks the
+// whole image first (esp_ota_set_boot_partition): a broken / half-written slot
+// is refused and the current firmware keeps running.
+
+// The other slot, or nullptr when it holds no app (e.g. after a USB upload).
+static const esp_partition_t* prevSlot(){
+	const esp_partition_t* p = esp_ota_get_next_update_partition(nullptr);
+	if (!p || p == esp_ota_get_running_partition()) return nullptr;
+	esp_app_desc_t d;
+	return esp_ota_get_partition_description(p, &d) == ESP_OK ? p : nullptr;
+}
+
+static void doRollback(){
+	const esp_partition_t* p = prevSlot();
+	esp_err_t e = p ? esp_ota_set_boot_partition(p) : ESP_ERR_NOT_FOUND;
+	String what = PrevFwVersion.length() ? PrevFwVersion : String("the previous firmware");
+	if (e == ESP_OK){
+		SaveGenReport("Firmware: going back from " FW_VERSION " to " + what + " (ABOUT) - restarting");
+		FwStatus = fwStatusLine("Going back to " + what + " - restarting..."); pushFw();
+		delay(1500);
+		ESP.restart();
+	}
+	FwStatus = fwStatusLine("Go back FAILED (" + String(esp_err_to_name(e)) + ") - " FW_VERSION " keeps running");
+	SaveGenReport("Firmware: go back FAILED: " + String(esp_err_to_name(e)));
+}
+
 // ─── Requests from the ABOUT page (async_tcp -> loop) ────────────────────────
-static volatile uint8_t fwRequest = 0;   // 1 = check, 2 = install
+static volatile uint8_t fwRequest = 0;   // 1 = check, 2 = install, 3 = go back
 
 void handleFwCheck(AsyncWebServerRequest* r)  { if (!FwBusy) fwRequest = 1; r->send(200, "text/plain", "OK"); }
 void handleFwInstall(AsyncWebServerRequest* r){ if (!FwBusy) fwRequest = 2; r->send(200, "text/plain", "OK"); }
+void handleFwRollback(AsyncWebServerRequest* r){ if (!FwBusy) fwRequest = 3; r->send(200, "text/plain", "OK"); }
 
 // Called every 10 ms from loop().
 void MaintainFwUpdate(){
@@ -207,8 +239,9 @@ void MaintainFwUpdate(){
 	if (!req) return;
 	fwRequest = 0;
 	if (SimActive || CalActive){ FwStatus = fwStatusLine("Not now - switch SIMULATION / CALIBRATION off first"); return; }
-	if (req == 1) doCheck();
-	else          doInstall();
+	if      (req == 1) doCheck();
+	else if (req == 2) doInstall();
+	else               doRollback();
 }
 
 // ─── ABOUT page block ────────────────────────────────────────────────────────
@@ -223,6 +256,14 @@ void appendFwUpdateBlock(){
 	              "<div class='btns'>"
 	              "<button class='btn btn-bl' onclick=\"fetch('/fwcheck',{method:'POST'})\">CHECK FOR UPDATE</button>"
 	              "<button class='btn btn-gr' onclick=\"if(confirm('Install the version from GitHub?\\n\\nThe gauge downloads it (about a minute) and restarts.\\nSettings and rain history are kept.'))fetch('/fwinstall',{method:'POST'})\">INSTALL FROM GITHUB</button>"
-	              "</div>"
-	              "<div style='font-size:12px;color:#475569;text-align:center;margin:6px 0'>To see what changed in each version, go to the FILES page and view <b>VersionHistory.txt</b>.</div>");
+	              "</div>");
+	if (prevSlot()){
+		String what = PrevFwVersion.length() ? PrevFwVersion : String("the previous firmware");
+		appendHtmlStr("<div class='btns'><button class='btn btn-bl' onclick=\"if(confirm('Go back to ");
+		appendHtmlStr(what.c_str());
+		appendHtmlStr("?\\n\\nThe gauge restarts with the version that was installed before " FW_VERSION ".\\nSettings and rain history are kept.'))fetch('/fwrollback',{method:'POST'})\">GO BACK TO ");
+		appendHtmlStr(what.c_str());
+		appendHtmlStr("</button></div>");
+	}
+	appendHtmlStr("<div style='font-size:12px;color:#475569;text-align:center;margin:6px 0'>To see what changed in each version, go to the FILES page and view <b>VersionHistory.txt</b>.</div>");
 }

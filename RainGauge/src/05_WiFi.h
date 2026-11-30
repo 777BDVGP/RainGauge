@@ -16,10 +16,20 @@
 //      hotspot opens for 5 minutes (maybe the WiFi password changed), then
 //      the gauge reboots and tries again.
 //
+// BUTTON: hold the S2 Mini "0" button (GPIO 0) while the gauge runs (LED solid)
+// and let go at the level wanted:
+//   LED blinks slowly (10 s)   -> restart into the setup hotspot for 5 minutes.
+//     Saved networks are kept; the network entered there is tried FIRST from
+//     then on.  Cancel / timeout = normal start.
+//   LED flickers fast (30 s)   -> FACTORY RESET: the file system is formatted at
+//     the next start (settings, calibration, NTFY, WiFi, logs, history).
+//   LED off (60 s)             -> cancelled: letting go does nothing.
+// (The button is only read in loop(), not while the gauge is still joining.)
+//
 // The setup hotspot ADDS the network it is given (same SSID = replaced).
 // SETTINGS "WiFi Networks" lists the saved networks (never the passwords),
-// with DELETE and ADD.  There is no button to start the hotspot on purpose:
-// it only opens when no saved network can be reached.
+// with DELETE and ADD.  Besides the button, the hotspot only opens when no
+// saved network can be reached.
 //
 // The setup hotspot always ends in a reboot (save, cancel or timeout).  It
 // uses DNSServer (which has its own small UDP task) — only while setting up,

@@ -35,4 +35,5 @@
 	inline String FwBinPath  = "";      // "firmware/raingauge.bin" from version.json
 	inline String FwNotes    = "";
 	inline String FwStatus   = "-";     // shown live on ABOUT
-	inline volatile bool FwBusy = false;  // an update (GitHub or upload) is running
+	inline volatile bool FwBusy = false;
+	inline String PrevFwVersion = "";   // version before this one (/About.json "prevFw"), "" = not known  // an update (GitHub or upload) is running

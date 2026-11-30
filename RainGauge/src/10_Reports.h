@@ -5,8 +5,8 @@
 // =============================================================================
 // Usage: SaveGenReport("message string");
 //        SaveGenReport F("PROGMEM string");  — constructor-style with F() macro
-// The file append is skipped when "Log General Events" is off on the
-// Settings page (Serial output still happens).
+// The file append is skipped when the "Log General Events" switch on
+// SETTINGS is off (Serial output still happens).
 // =============================================================================
 
 struct SaveGenReport {

@@ -8,6 +8,15 @@
 // Framework : Arduino  (PlatformIO, pioarduino arduino-esp32 3.x)
 // PCB       : RAINMETER_V1
 //
+// Changes in 1.13.0 (contributed features, merged into 1.12.3):
+//   * "0" button: let go after 10 s = WiFi setup hotspot, 30-60 s = factory
+//     reset (05_WiFi.cpp, 05_WiFiLogic.h)
+//   * GET /api/sensors and /api/weather for Home Assistant (23_SensorApi.cpp)
+//   * themes / dark mode (04_Theme.h), graphs on REPORTS (10_Graphs.h,
+//     21_Temp24hLogic.h), mode bar + switches and "?" help on SETTINGS,
+//     "?" help on FILES, Google Maps latitude paste
+//   * ABOUT: GO BACK TO PREVIOUS VERSION (22_Update.cpp)
+//
 // Skeleton taken from KamerHeadboard/Headboard — see that project's main.cpp
 // for why everything runs in loop() on millis() timers instead of FreeRTOS
 // tasks (on the single-core S2 that reasoning applies even more strongly).
@@ -17,7 +26,7 @@
 //                  MaintainIrSelfTest, MaintainNtfy, MaintainWsCommands,
 //                  MaintainTempRecordsReset, MaintainRain, MaintainTemperature,
 //                  MaintainWaterBalance, MaintainScheduledReboot,
-//                  MaintainHeapGuard
+//                  MaintainHeapGuard, MaintainWifiResetButton
 //
 // No application tasks: code that runs in async_tcp / esp_timer only queues
 // or flags work for loop() — see CLAUDE.md "Everything runs in loop()".
@@ -122,6 +131,7 @@ void loop(){
 		LEDToggle();                   // LED heartbeat, WiFi-loss reboot
 		MaintainGatewayWatch();        // KEEPALIVE ping + reboot if the router stops answering for 1 min — do NOT remove
 		MaintainTimers();              // expire elapsed software timers
+		MaintainWifiResetButton();     // "0" button: 10 s WiFi setup hotspot, 30 s factory reset
 		PinDebounce();                 // debounce the IR pickup input
 		MaintainIrSelfTest();          // IR LED off/on check every N min -> NTFY on fault
 		MaintainNtfy();                // send queued NTFY messages (AsyncClient, never blocks)
